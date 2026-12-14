@@ -102,9 +102,10 @@ fun LinkScreen(
     val navigateUpOrHome = {
         if (!isSharedLink && navController.previousBackStackEntry != null) {
             navController.popBackStack()
-        } else {
+        } else if (!navController.popBackStack(R.id.homeFragment, false)) {
             navController.navigate(R.id.homeFragment)
         }
+        Unit
     }
 
     BackHandler(enabled = true) {

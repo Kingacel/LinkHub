@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.navigation.NavController
+import androidx.navigation.NavOptions
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import com.amrdeveloper.linkhub.R
@@ -28,6 +29,12 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var uiPreferences: UiPreferences
 
+    private var needsLock = false
+
+    private val openFromHomeOptions = NavOptions.Builder()
+        .setPopUpTo(R.id.homeFragment, false)
+        .build()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -36,19 +43,45 @@ class MainActivity : AppCompatActivity() {
         handleMultiThemeOption()
 
         if (uiPreferences.isPasswordEnabled()) {
-            findNavController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
+            findNavHostController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
         } else {
             handleLinkHubIntent()
         }
     }
-override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    setIntent(intent)
-    if (!uiPreferences.isPasswordEnabled()) {
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (uiPreferences.isPasswordEnabled() && (needsLock || isLockScreenShowing())) return
         handleLinkHubIntent()
     }
-}
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) needsLock = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (needsLock) {
+            needsLock = false
+            if (uiPreferences.isPasswordEnabled() && !isLockScreenShowing()) {
+                findNavHostController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
+            }
+        }
+    }
+
+    private fun isLockScreenShowing(): Boolean {
+        val navController = findNavHostController(R.id.nav_host_fragment)
+        return navController.currentDestination?.id == R.id.checkPasswordFragment
+    }
+
     fun handleLinkHubIntent() {
+        processLinkHubIntent()
+        setIntent(Intent())
+    }
+
+    private fun processLinkHubIntent() {
         when (intent.action) {
             Intent.ACTION_VIEW -> return
             Intent.ACTION_SEND -> {
@@ -58,7 +91,11 @@ override fun onNewIntent(intent: Intent) {
                     "shared_link" to sharedLink,
                     "shared_link_subject" to sharedLinkSubject
                 )
-                findNavHostController(R.id.nav_host_fragment).navigate(R.id.linkFragment, bundle)
+                findNavHostController(R.id.nav_host_fragment).navigate(
+                    R.id.linkFragment,
+                    bundle,
+                    openFromHomeOptions
+                )
                 return
             }
 
@@ -68,7 +105,8 @@ override fun onNewIntent(intent: Intent) {
                 val bundle = bundleOf("shared_link" to sharedLink)
                 findNavHostController(R.id.nav_host_fragment).navigate(
                     R.id.linkFragment,
-                    bundle
+                    bundle,
+                    openFromHomeOptions
                 )
             }
 
