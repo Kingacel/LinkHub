@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.bundleOf
 import androidx.navigation.NavController
+import androidx.navigation.NavOptions
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.NavHostFragment
 import com.amrdeveloper.linkhub.R
@@ -28,6 +29,12 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var uiPreferences: UiPreferences
 
+    private var needsLock = false
+
+    private val openFromHomeOptions = NavOptions.Builder()
+        .setPopUpTo(R.id.homeFragment, false)
+        .build()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -45,8 +52,23 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (uiPreferences.isPasswordEnabled() && isLockScreenShowing()) return
+        if (uiPreferences.isPasswordEnabled() && (needsLock || isLockScreenShowing())) return
         handleLinkHubIntent()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) needsLock = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (needsLock) {
+            needsLock = false
+            if (uiPreferences.isPasswordEnabled() && !isLockScreenShowing()) {
+                findNavHostController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
+            }
+        }
     }
 
     private fun isLockScreenShowing(): Boolean {
@@ -55,6 +77,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun handleLinkHubIntent() {
+        processLinkHubIntent()
+        setIntent(Intent())
+    }
+
+    private fun processLinkHubIntent() {
         when (intent.action) {
             Intent.ACTION_VIEW -> return
             Intent.ACTION_SEND -> {
@@ -64,7 +91,11 @@ class MainActivity : AppCompatActivity() {
                     "shared_link" to sharedLink,
                     "shared_link_subject" to sharedLinkSubject
                 )
-                findNavHostController(R.id.nav_host_fragment).navigate(R.id.linkFragment, bundle)
+                findNavHostController(R.id.nav_host_fragment).navigate(
+                    R.id.linkFragment,
+                    bundle,
+                    openFromHomeOptions
+                )
                 return
             }
 
@@ -74,7 +105,8 @@ class MainActivity : AppCompatActivity() {
                 val bundle = bundleOf("shared_link" to sharedLink)
                 findNavHostController(R.id.nav_host_fragment).navigate(
                     R.id.linkFragment,
-                    bundle
+                    bundle,
+                    openFromHomeOptions
                 )
             }
 
