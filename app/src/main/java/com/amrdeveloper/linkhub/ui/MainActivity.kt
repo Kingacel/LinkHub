@@ -36,18 +36,19 @@ class MainActivity : AppCompatActivity() {
         handleMultiThemeOption()
 
         if (uiPreferences.isPasswordEnabled()) {
-            findNavController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
+            findNavHostController(R.id.nav_host_fragment).navigate(R.id.checkPasswordFragment)
         } else {
             handleLinkHubIntent()
         }
     }
-override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    setIntent(intent)
-    if (!uiPreferences.isPasswordEnabled()) {
-        handleLinkHubIntent()
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (!uiPreferences.isPasswordEnabled()) {
+           handleLinkHubIntent()
+      }
     }
-}
+
     fun handleLinkHubIntent() {
         when (intent.action) {
             Intent.ACTION_VIEW -> return
