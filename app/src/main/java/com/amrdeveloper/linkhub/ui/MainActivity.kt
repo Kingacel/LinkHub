@@ -41,7 +41,13 @@ class MainActivity : AppCompatActivity() {
             handleLinkHubIntent()
         }
     }
-
+override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    if (!uiPreferences.isPasswordEnabled()) {
+        handleLinkHubIntent()
+    }
+}
     fun handleLinkHubIntent() {
         when (intent.action) {
             Intent.ACTION_VIEW -> return
