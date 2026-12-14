@@ -41,12 +41,17 @@ class MainActivity : AppCompatActivity() {
             handleLinkHubIntent()
         }
     }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!uiPreferences.isPasswordEnabled()) {
-           handleLinkHubIntent()
-      }
+        if (uiPreferences.isPasswordEnabled() && isLockScreenShowing()) return
+        handleLinkHubIntent()
+    }
+
+    private fun isLockScreenShowing(): Boolean {
+        val navController = findNavHostController(R.id.nav_host_fragment)
+        return navController.currentDestination?.id == R.id.checkPasswordFragment
     }
 
     fun handleLinkHubIntent() {
