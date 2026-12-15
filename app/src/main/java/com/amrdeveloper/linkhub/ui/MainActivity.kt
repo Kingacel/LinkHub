@@ -41,19 +41,21 @@ class MainActivity : AppCompatActivity() {
             handleLinkHubIntent()
         }
     }
-override fun onNewIntent(intent: Intent) {
-    super.onNewIntent(intent)
-    setIntent(intent)
 
-    val navController = findNavHostController(R.id.nav_host_fragment)
-    if (uiPreferences.isPasswordEnabled()) {
-        if (navController.currentDestination?.id != R.id.checkPasswordFragment) {
-            navController.navigate(R.id.checkPasswordFragment)
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+
+        val navController = findNavHostController(R.id.nav_host_fragment)
+        if (uiPreferences.isPasswordEnabled()) {
+            if (navController.currentDestination?.id != R.id.checkPasswordFragment) {
+                navController.navigate(R.id.checkPasswordFragment)
+            }
+        } else {
+            handleLinkHubIntent()
         }
-    } else {
-        handleLinkHubIntent()
     }
-}
+
     fun handleLinkHubIntent() {
         when (intent.action) {
             Intent.ACTION_VIEW -> return
